@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — ResumeAI</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    body { background: #f1f5f9; }
+    .admin-nav { background: #0f172a; color: #fff; padding: 0 24px; }
+    .admin-nav-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 52px; }
+    .admin-nav h1 { font-size: 16px; font-weight: 700; }
+    .admin-nav a { color: #94a3b8; font-size: 13px; text-decoration: none; }
+    .admin-nav a:hover { color: #fff; }
+    .admin-main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+    .admin-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .admin-header h2 { font-size: 20px; font-weight: 700; color: #0f172a; }
+    .admin-stats { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+    .admin-stat { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 20px; flex: 1; min-width: 140px; }
+    .admin-stat-num { font-size: 24px; font-weight: 800; color: #4f46e5; }
+    .admin-stat-label { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .admin-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .admin-table th { background: #f8f9fc; text-align: left; padding: 10px 14px; font-weight: 600; color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; }
+    .admin-table td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; color: #1e293b; vertical-align: top; }
+    .admin-table tr:hover td { background: #fafbff; }
+    .admin-table .msg-cell { max-width: 400px; white-space: pre-wrap; word-break: break-word; }
+    .admin-table .email-cell { color: #4f46e5; }
+    .admin-table .time-cell { white-space: nowrap; color: #94a3b8; font-size: 12px; }
+    .admin-empty { text-align: center; padding: 60px 20px; color: #94a3b8; }
+    .admin-empty h3 { font-size: 16px; margin-bottom: 6px; color: #475569; }
+    .btn-delete { background: none; border: 1px solid #fecaca; color: #ef4444; padding: 4px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    .btn-delete:hover { background: #fef2f2; }
+    .btn-refresh { background: #f1f5f9; border: 1px solid #e2e8f0; padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: #475569; }
+    .btn-refresh:hover { background: #e2e8f0; }
+  </style>
+</head>
+<body>
+
+  <nav class="admin-nav">
+    <div class="admin-nav-inner">
+      <h1>ResumeAI Admin</h1>
+      <a href="/">Back to Dashboard</a>
+    </div>
+  </nav>
+
+  <main class="admin-main">
+    <div class="admin-header">
+      <h2>Feedback</h2>
+      <button class="btn-refresh" id="refreshBtn">Refresh</button>
+    </div>
+    <div class="admin-stats">
+      <div class="admin-stat"><div class="admin-stat-num" id="totalCount">0</div><div class="admin-stat-label">Total feedback</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="todayCount">0</div><div class="admin-stat-label">Today</div></div>
+      <div class="admin-stat"><div class="admin-stat-num" id="thisWeekCount">0</div><div class="admin-stat-label">This week</div></div>
+    </div>
+    <div class="admin-card">
+      <div id="feedbackTableContainer"></div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const refreshBtn = document.getElementById('refreshBtn');
+      const totalCount = document.getElementById('totalCount');
+      const todayCount = document.getElementById('todayCount');
+      const thisWeekCount = document.getElementById('thisWeekCount');
+      const container = document.getElementById('feedbackTableContainer');
+
+      function showToast(msg, type) {
+        const t = document.createElement('div');
+        t.textContent = msg;
+        t.className = 'toast show';
+        Object.assign(t.style, { position: 'fixed', bottom: '24px', left: '50%', transform: 'translateX(-50%)', background: type === 'error' ? '#ef4444' : '#16a34a', color: '#fff', padding: '12px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: '500', zIndex: '1000', pointerEvents: 'none' });
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+      }
+
+      async function loadFeedback() {
+        try {
+          const res = await fetch('/api/admin/feedback');
+          const dat = await res.json();
+          if (!res.ok) { showToast('Failed to load feedback', 'error'); return; }
+          renderFeedback(dat.feedback || []);
+        } catch { showToast('Failed to load feedback', 'error'); }
+      }
+
+      function renderFeedback(feedback) {
+        totalCount.textContent = feedback.length;
+        const now = new Date();
+        const today = feedback.filter(f => { const d = new Date(f.timestamp); return d.toDateString() === now.toDateString(); });
+        const week = feedback.filter(f => { const d = new Date(f.timestamp); const w = new Date(now); w.setDate(w.getDate() - w.getDay()); return d >= w; });
+        todayCount.textContent = today.length;
+        thisWeekCount.textContent = week.length;
+
+        if (feedback.length === 0) {
+          container.innerHTML = '<div class="admin-empty"><h3>No feedback yet</h3><p>Feedback submitted from the dashboard will appear here.</p></div>';
+          return;
+        }
+
+        let html = '<table class="admin-table"><thead><tr><th>Date</th><th>From</th><th>Rating</th><th>Message</th><th>Action</th></tr></thead><tbody>';
+        feedback.forEach((f, i) => {
+          const time = new Date(f.timestamp).toLocaleString();
+          const em = f.email || 'anonymous';
+          const msg = f.message || '';
+          const rating = f.rating ? '\u2605'.repeat(f.rating) + '\u2606'.repeat(5 - f.rating) : '-';
+          html += '<tr><td class="time-cell">' + time + '</td><td class="email-cell">' + esc(em) + '</td><td style="color:#f59e0b;font-size:16px">' + rating + '</td><td class="msg-cell">' + esc(msg) + '</td><td><button class="btn-delete" data-idx="' + i + '">Delete</button></td></tr>';
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+
+        container.querySelectorAll('.btn-delete').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Delete this feedback entry?')) return;
+            const idx = parseInt(btn.dataset.idx);
+            try {
+              const res = await fetch('/api/admin/feedback/' + idx, { method: 'DELETE' });
+              const dat = await res.json();
+              if (res.ok) { showToast('Deleted'); loadFeedback(); }
+              else showToast(dat.error || 'Failed', 'error');
+            } catch { showToast('Delete failed', 'error'); }
+          });
+        });
+      }
+
+      function esc(s) {
+        const d = document.createElement('div');
+        d.textContent = s;
+        return d.innerHTML;
+      }
+
+      refreshBtn.addEventListener('click', loadFeedback);
+      loadFeedback();
+    })();
+  </script>
+</body>
+</html>

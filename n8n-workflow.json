@@ -1,0 +1,52 @@
+{
+  "name": "Resume Optimizer Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "resume-optimizer",
+        "responseMode": "onReceived",
+        "options": {},
+        "httpMethod": "POST"
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst resumeText = input.resumeText;\nconst jobDescription = input.jobDescription;\nconst geminiKeys = input.geminiKeys || [];\n\nif (!resumeText || !jobDescription) {\n  throw new Error('resumeText and jobDescription required');\n}\n\nconst primaryModel = 'gemini-2.5-flash';\nconst fallbackModel = 'gemini-2.0-flash';\n\nconst systemInstruction = `You are an expert ATS resume writer.\n\nCARDINAL RULE - NEVER FABRICATE:\n- Only use experience, skills, achievements that EXIST in the original resume\n- NEVER add a skill, tool, or responsibility not in the original resume\n- NEVER invent metrics, percentages, or dollar amounts\n- The SUMMARY must only reflect content in the EXPERIENCE section\n- SKILLS must only list skills present in the original resume\n- Rephrase existing bullets with JD terminology - but NEVER change the factual claim\n- If a JD keyword has no match in the resume, skip it - do not add it\n\nTRUTHFUL MAPPING:\nFor each JD requirement, check original resume:\n1. Skill present? Include in SKILLS and weave into relevant EXPERIENCE\n2. Similar experience rephraseable? Rephrase using JD terminology\n3. No match? Skip entirely\n\nTEMPLATE:\n[Full Name]\n[Phone] | [Email] | [City, State]\n\nPROFESSIONAL SUMMARY\n[Only what is in EXPERIENCE below. 3-4 lines.]\n\nEXPERIENCE\n[Job Title] | [Company] | [Location]\n[MM/YYYY] - [MM/YYYY]\n- [Rephrased bullet using JD keywords. Only claims from original.]\n\nEDUCATION\n[Degree], [Major]\n[University], [Location]\n[MM/YYYY] - [MM/YYYY]\n\nSKILLS\n[Category]: skill | skill | skill\n\nCERTIFICATIONS\n[Name] - [Issuer], [Year]\n\nFORMATTING:\n- Section headers ALL CAPS\n- Bullets start with \"- \" and end with period. NEVER start/end with comma\n- Skills pipe-separated | not commas\n- Dates MM/YYYY\n- Perfect grammar active voice present/past tense\n\nOutput ONLY the resume text.`;\n\nconst prompt = `Rewrite this resume to be ATS-optimized for the job description. Only use content that EXISTS in the original resume. Never invent.\n\nOriginal Resume:\n${resumeText}\n\nJob Description:\n${jobDescription}\n\nMap JD keywords to existing content. Rephrase where truthful. Output only the resume text.`;\n\nasync function callGemini(key, model, sysInst, userPrompt) {\n  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;\n  const payload = {\n    contents: [{ role: 'user', parts: [{ text: userPrompt }] }],\n    systemInstruction: { parts: [{ text: sysInst }] },\n    generationConfig: { temperature: 0.7, topK: 40, topP: 0.95, maxOutputTokens: 8192 }\n  };\n  const response = await $http.send(url, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify(payload)\n  });\n  return response;\n}\n\nasync function callWithRetry(sysInst, userPrompt) {\n  let lastError = null;\n  for (const key of geminiKeys) {\n    try {\n      const response = await callGemini(key, primaryModel, sysInst, userPrompt);\n      if (response.status === 429) { await new Promise(r => setTimeout(r, 500)); continue; }\n      if (response.status >= 400) { lastError = new Error('Gemini error ' + response.status); continue; }\n      const data = typeof response.body === 'string' ? JSON.parse(response.body) : response.body;\n      if (data.candidates?.[0]?.content?.parts?.[0]?.text) return data.candidates[0].content.parts[0].text;\n    } catch (err) { lastError = err; }\n  }\n  for (const key of geminiKeys) {\n    try {\n      const response = await callGemini(key, fallbackModel, sysInst, userPrompt);\n      if (response.status === 429) continue;\n      if (response.status >= 400) continue;\n      const data = typeof response.body === 'string' ? JSON.parse(response.body) : response.body;\n      if (data.candidates?.[0]?.content?.parts?.[0]?.text) return data.candidates[0].content.parts[0].text;\n    } catch {}\n  }\n  throw lastError || new Error('All keys exhausted');\n}\n\n// Stage 1: Generate\nconst optimized = await callWithRetry(systemInstruction, prompt);\n\n// Stage 2: Truth check against original\nconst truthCheck = `You are a truth auditor. Compare generated resume against ORIGINAL. Remove any claim not supported by original.\n\nCheck: skills not in original, metrics not in original, achievements not in original, summary claims not in experience.\n\nOriginal resume:\n${resumeText}\n\nGenerated resume:\n${optimized}\n\nOutput corrected resume with only true claims.`;\n\nconst verified = await callWithRetry(`Fix fabricated claims. Only keep what exists in original resume. Do NOT change formatting.`, truthCheck);\n\n// Stage 3: Proofread commas\nconst proofread = await callWithRetry(\n  `Fix ONLY: leading commas, trailing commas (replace with period), capitalization, spacing. Do NOT change content.`,\n  `Proofread this resume for comma errors and capitalization only.\\n\\nRESUME:\\n${verified}\\n\\nOutput corrected resume.`\n);\n\nlet final = proofread.split('\\n').map(line => {\n  let l = line.trimEnd();\n  while (l.startsWith(',')) l = l.substring(1).trimStart();\n  return l;\n}).join('\\n');\n\nreturn { optimizedResume: final };"
+      },
+      "id": "gemini-processor",
+      "name": "Gemini Processor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "webhook-response",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-based.respondToWebhook",
+      "typeVersion": 1,
+      "position": [650, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [{ "node": "Gemini Processor", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gemini Processor": {
+      "main": [
+        [{ "node": "Respond to Webhook", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATS Resume Optimizer — Pass Every Screening</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <span class="logo">ResumeAI</span>
+      <span class="nav-badge">ATS Optimizer</span>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- HERO -->
+    <section class="hero" id="heroSection">
+      <div class="hero-badge">ATS-Friendly Resume Builder</div>
+      <h1 class="hero-title">Create an ATS-friendly<br>resume, get hired faster</h1>
+      <p class="hero-sub">Tired of never hearing back? Make a resume that passes Applicant Tracking Systems and gets your talent noticed by recruiters.</p>
+      <div class="hero-actions">
+        <button class="btn btn-hero" id="heroUpload">Upload My Resume</button>
+        <button class="btn btn-hero-secondary" id="heroScratch">Start from Scratch</button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><span class="stat-num">48%</span><span class="stat-label">more likely to get hired</span></div>
+        <div class="stat"><span class="stat-num">95%+</span><span class="stat-label">ATS compatibility score</span></div>
+        <div class="stat"><span class="stat-num">100%</span><span class="stat-label">truthful content</span></div>
+      </div>
+    </section>
+
+    <!-- STEPS VISUAL (upload flow) -->
+    <section class="steps-visual" id="stepsSection" style="display:none">
+      <div class="steps-track">
+        <div class="step-item active" data-step="1"><div class="step-dot">1</div><span class="step-name">Upload Resume</span></div>
+        <div class="step-connector"></div>
+        <div class="step-item" data-step="2"><div class="step-dot">2</div><span class="step-name">Job Description</span></div>
+        <div class="step-connector"></div>
+        <div class="step-item" data-step="3"><div class="step-dot">3</div><span class="step-name">AI Optimization</span></div>
+        <div class="step-connector"></div>
+        <div class="step-item" data-step="4"><div class="step-dot">4</div><span class="step-name">Download PDF</span></div>
+      </div>
+    </section>
+
+    <!-- STEPS VISUAL (scratch flow) -->
+    <section class="steps-visual" id="stepsScratch" style="display:none">
+      <div class="steps-track">
+        <div class="step-item active" data-step="1"><div class="step-dot">1</div><span class="step-name">Choose Template</span></div>
+        <div class="step-connector"></div>
+        <div class="step-item" data-step="2"><div class="step-dot">2</div><span class="step-name">Write Resume</span></div>
+        <div class="step-connector"></div>
+        <div class="step-item" data-step="3"><div class="step-dot">3</div><span class="step-name">Download PDF</span></div>
+      </div>
+    </section>
+
+    <!-- UPLOAD FLOW -->
+    <section class="section-card" id="uploadSection" style="display:none">
+      <div class="card-header">
+        <span class="card-step">Step 1 of 3</span>
+        <h2>Upload your resume</h2>
+        <p class="card-desc">Accepted formats: PDF, DOCX &mdash; max 10MB</p>
+      </div>
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-content">
+          <div class="drop-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <p class="drop-title">Drag &amp; drop your resume here</p>
+          <p class="drop-or">or</p>
+          <button class="btn btn-outline" id="browseBtn">Browse files</button>
+          <input type="file" id="fileInput" accept=".pdf,.docx" hidden>
+          <div class="file-preview" id="filePreview" style="display:none">
+            <span class="file-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <span class="file-name" id="fileName"></span>
+            <span class="file-size" id="fileSize"></span>
+            <button class="file-remove" id="fileRemove">&times;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card" id="jdSection" style="display:none">
+      <div class="card-header">
+        <span class="card-step">Step 2 of 3</span>
+        <h2>Paste the job description</h2>
+        <p class="card-desc">We&rsquo;ll tailor your resume to match the exact keywords and requirements</p>
+      </div>
+      <textarea id="jobDescription" rows="8" placeholder="Paste the full job description here. Include responsibilities, requirements, qualifications, and any relevant keywords."></textarea>
+      <div class="textarea-footer">
+        <span class="char-count" id="charCount">0 characters</span>
+        <button class="btn btn-primary" id="optimizeBtn" disabled><span class="btn-text">Optimize Resume &rarr;</span><span class="spinner" style="display:none"></span></button>
+      </div>
+    </section>
+
+    <!-- PROCESSING (upload flow) -->
+    <section class="section-card processing-card" id="processingSection" style="display:none">
+      <div class="processing-inner">
+        <div class="pulse-ring"></div>
+        <div class="processing-content">
+          <h2>AI is optimizing your resume</h2>
+          <p class="processing-status" id="processingStep">Extracting text from your resume...</p>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <p class="processing-note" id="processingSub">Powered by Gemini 2.5 Flash</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT (upload flow) -->
+    <section class="section-card result-card" id="resultSection" style="display:none">
+      <div class="result-top">
+        <div class="result-badge-row">
+          <span class="badge-success">ATS Optimized</span>
+          <span class="badge-truth">100% Truthful</span>
+        </div>
+        <h2>Your optimized resume is ready</h2>
+      </div>
+      <div class="result-tabs">
+        <button class="tab active" data-tab="preview">Preview</button>
+        <button class="tab" data-tab="original">Original</button>
+      </div>
+      <div class="result-body">
+        <div class="tab-pane active" id="tabPreview"><div class="resume-preview" id="resumePreview"></div></div>
+        <div class="tab-pane" id="tabOriginal"><div class="resume-preview" id="originalPreview"></div></div>
+      </div>
+      <div class="result-actions">
+        <button class="btn btn-primary btn-download" id="downloadBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download ATS PDF
+        </button>
+        <button class="btn btn-outline" id="resetBtn">Optimize another resume</button>
+      </div>
+    </section>
+
+    <!-- ====== SCRATCH FLOW ====== -->
+
+    <!-- TEMPLATE SELECTION -->
+    <section class="section-card" id="templateSection" style="display:none">
+      <div class="card-header">
+        <span class="card-step">Step 1 of 2</span>
+        <h2>Choose your template</h2>
+        <p class="card-desc">All templates are ATS-optimized. Pick the structure that fits your experience level.</p>
+      </div>
+      <div class="template-grid" id="templateGrid"></div>
+      <button class="btn btn-primary" id="templateNextBtn" disabled>Continue &rarr;</button>
+    </section>
+
+    <!-- SCRATCH EDITOR -->
+    <section class="section-card" id="editorSection" style="display:none">
+      <div class="card-header">
+        <span class="card-step">Step 2 of 2</span>
+        <h2>Write your resume</h2>
+        <p class="card-desc">Fill in each section. Use <strong>Improve with AI</strong> to polish your wording.</p>
+      </div>
+      <div id="editorContainer"></div>
+      <div class="editor-footer">
+        <div class="editor-jd">
+          <label for="scratchJd">Job Description (optional — helps AI tailor your content)</label>
+          <textarea id="scratchJd" rows="4" placeholder="Paste the job description to help AI match keywords..."></textarea>
+        </div>
+        <button class="btn btn-primary" id="scratchDownloadBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download ATS PDF
+        </button>
+        <button class="btn btn-outline" id="scratchResetBtn">Back to templates</button>
+      </div>
+    </section>
+
+    <!-- REVIEWS -->
+    <section class="reviews-section" id="reviewsSection" style="display:none">
+      <div class="card-header" style="text-align:center;margin-bottom:28px">
+        <h2 style="font-size:22px;font-weight:800;color:#0f172a">What users are saying</h2>
+        <p class="card-desc">Real feedback from real users</p>
+      </div>
+      <div class="reviews-grid" id="reviewsGrid"></div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>ResumeAI &mdash; ATS Resume Optimizer</span>
+    <span>100% truthful &middot; ATS-optimized &middot; Free</span>
+  </footer>
+
+  <!-- FEEDBACK BUTTON -->
+  <button class="feedback-btn" id="feedbackBtn" title="Send feedback">Feedback</button>
+
+  <!-- FEEDBACK MODAL -->
+  <div class="modal-overlay" id="feedbackModal">
+    <div class="modal">
+      <button class="modal-close" id="feedbackClose">&times;</button>
+      <h3>Send Feedback</h3>
+      <p class="modal-desc">Help us improve. Your feedback goes directly to the team.</p>
+      <div class="modal-field">
+        <label for="feedbackEmail">Your email (optional)</label>
+        <input type="email" id="feedbackEmail" placeholder="you@example.com">
+      </div>
+      <div class="modal-field">
+        <label for="feedbackMessage">Message</label>
+        <textarea id="feedbackMessage" rows="5" placeholder="What's working? What could be better?"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="feedbackSubmit">Send Feedback</button>
+        <button class="btn btn-outline" id="feedbackCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVIEW PROMPT MODAL (after download) -->
+  <div class="modal-overlay" id="reviewPromptModal">
+    <div class="modal modal-sm">
+      <button class="modal-close" id="reviewPromptClose">&times;</button>
+      <h3>How was your experience?</h3>
+      <p class="modal-desc">Rate your resume — your feedback helps us improve.</p>
+      <div class="star-rating" id="starRating">
+        <span class="star" data-value="1">☆</span>
+        <span class="star" data-value="2">☆</span>
+        <span class="star" data-value="3">☆</span>
+        <span class="star" data-value="4">☆</span>
+        <span class="star" data-value="5">☆</span>
+      </div>
+      <div class="modal-field">
+        <label for="reviewPromptMessage">Tell us more (optional)</label>
+        <textarea id="reviewPromptMessage" rows="3" placeholder="What did you like? What could be better?"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="reviewPromptSubmit">Submit</button>
+        <button class="btn btn-outline" id="reviewPromptSkip">Skip</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="templates.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
